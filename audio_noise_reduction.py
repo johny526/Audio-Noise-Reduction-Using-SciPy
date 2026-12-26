@@ -109,31 +109,95 @@ N = len(audio)
 
 freq = rfftfreq(N, 1 / fs)
 
-noisy_spectrum = np.abs(rfft(audio)) / N
-filtered_spectrum = np.abs(rfft(filtered_signal)) / N
+# Apply a Hann window to reduce spectral leakage
+window = np.hanning(N)
+
+# Calculate frequency spectra
+noisy_spectrum = np.abs(rfft(audio * window))
+filtered_spectrum = np.abs(rfft(filtered_signal * window))
+clean_spectrum = np.abs(rfft(clean_signal * window))
+
+# Use a common reference for fair comparison
+reference = np.max(noisy_spectrum)
+
+# Convert magnitude to decibels (dB)
+noisy_db = 20 * np.log10(
+    np.maximum(noisy_spectrum / reference, 1e-6)
+)
+
+filtered_db = 20 * np.log10(
+    np.maximum(filtered_spectrum / reference, 1e-6)
+)
+
+clean_db = 20 * np.log10(
+    np.maximum(clean_spectrum / reference, 1e-6)
+)
+
 
 # -------------------------------------------------
 # STEP 6: Plot frequency-domain comparison
 # -------------------------------------------------
 
-plt.figure(figsize=(12, 4))
+fig, ax = plt.subplots(
+    3, 1,
+    figsize=(12, 9),
+    sharex=True,
+    sharey=True
+)
 
-plt.plot(freq, noisy_spectrum, label="Noisy Signal Spectrum")
-plt.plot(freq, filtered_spectrum, label="Filtered Signal Spectrum")
+# Plot 1: Noisy signal spectrum
+ax[0].plot(freq, noisy_db, color="blue")
 
-plt.title("Frequency Spectrum Before and After Noise Reduction")
-plt.xlabel("Frequency (Hz)")
-plt.ylabel("Magnitude")
-plt.xlim(0, 5000)
-plt.legend()
-plt.grid()
+ax[0].set_title(
+    "Frequency Spectrum of Noisy Signal"
+)
+
+ax[0].set_ylabel("Magnitude (dB)")
+ax[0].grid(True)
+
+
+# Plot 2: Filtered signal spectrum
+ax[1].plot(freq, filtered_db, color="red")
+
+ax[1].set_title(
+    "Frequency Spectrum of Filtered Signal"
+)
+
+ax[1].set_ylabel("Magnitude (dB)")
+ax[1].grid(True)
+
+
+# Plot 3: Original clean signal spectrum
+ax[2].plot(freq, clean_db, color="green")
+
+ax[2].set_title(
+    "Frequency Spectrum of Original Clean Signal"
+)
+
+ax[2].set_xlabel("Frequency (Hz)")
+ax[2].set_ylabel("Magnitude (dB)")
+ax[2].grid(True)
+
+
+# Display full frequency range
+ax[2].set_xlim(0, fs / 2)
+
+# Use same magnitude scale for all plots
+ax[2].set_ylim(-120, 5)
+
+fig.suptitle(
+    "Audio Noise Reduction - Frequency Domain Analysis",
+    fontsize=14
+)
 
 plt.tight_layout()
+
 plt.savefig(
     "audio_frequency_spectrum_comparison.png",
     dpi=300,
     bbox_inches="tight"
 )
+
 plt.show()
 
 # -------------------------------------------------
